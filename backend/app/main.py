@@ -3,7 +3,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-
+from app.api.routes.intelligence import router as intelligence_router
 from app.core.config import settings
 from app.db.session import engine
 from app.api.routes.events import router as events_router
@@ -42,6 +42,11 @@ app.include_router(
     hunting_router,
     prefix=settings.API_V1_PREFIX,
 )
+app.include_router(
+    intelligence_router,
+    prefix=settings.API_V1_PREFIX,
+)
+
 @app.get("/", tags=["Root"])
 async def root():
     return {

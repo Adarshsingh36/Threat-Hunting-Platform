@@ -36,4 +36,26 @@ export const updateAlertStatus = async (alertId, status) => {
   return response.data;
 };
 
+export const updateAlertNotes = async (alertId, analystNotes) => {
+  const response = await api.patch(
+    `/api/v1/alerts/${alertId}/notes`,
+    { analyst_notes: analystNotes }
+  );
+  return response.data;
+};
+
+export const lookupIPIntelligence = async (ip) => {
+  const response = await api.get(
+    `/api/v1/intelligence/ip/${encodeURIComponent(ip.trim())}`
+  );
+  return response.data;
+};
+
+export const getIntelligenceStatus = async () => {
+  const response = await api.get(
+    "/api/v1/intelligence/status"
+  );
+  return response.data;
+};
+
 export default api;

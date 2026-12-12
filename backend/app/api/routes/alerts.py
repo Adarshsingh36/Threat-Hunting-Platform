@@ -1,4 +1,6 @@
 
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -8,6 +10,7 @@ from app.db.session import get_db
 from app.models import Alert
 from app.schemas.alert import (
     AlertCreate,
+    AlertNotesUpdate,
     AlertResponse,
     AlertStatusUpdate,
 )
@@ -90,6 +93,33 @@ def update_alert_status(
         )
 
     alert.status = update.status
+
+    db.commit()
+    db.refresh(alert)
+
+    return alert
+
+
+@router.patch(
+    "/{alert_id}/notes",
+    response_model=AlertResponse,
+)
+def update_alert_notes(
+    alert_id: str,
+    update: AlertNotesUpdate,
+    db: Session = Depends(get_db),
+):
+    statement = select(Alert).where(Alert.alert_id == alert_id)
+    alert = db.scalar(statement)
+
+    if alert is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Alert not found",
+        )
+
+    alert.analyst_notes = update.analyst_notes.strip()
+    alert.notes_updated_at = datetime.now(timezone.utc)
 
     db.commit()
     db.refresh(alert)

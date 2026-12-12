@@ -37,3 +37,11 @@ export const updateAlertStatus = async (alertId, status) => {
 };
 
 export default api;
+
+export const updateAlertNotes = async (alertId, analystNotes) => {
+  const response = await api.patch(
+    `/api/v1/alerts/${alertId}/notes`,
+    { analyst_notes: analystNotes }
+  );
+  return response.data;
+};

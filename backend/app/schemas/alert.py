@@ -32,6 +32,10 @@ class AlertStatusUpdate(BaseModel):
     status: AlertStatus
 
 
+class AlertNotesUpdate(BaseModel):
+    analyst_notes: str = Field(max_length=10000)
+
+
 class AlertResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -49,5 +53,7 @@ class AlertResponse(BaseModel):
     last_seen: datetime
     mitre_technique: str | None
     evidence: list[dict[str, Any]] | None
+    analyst_notes: str | None = None
+    notes_updated_at: datetime | None = None
     created_at: datetime
     updated_at: datetime

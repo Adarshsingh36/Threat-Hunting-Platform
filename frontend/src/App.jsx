@@ -10,16 +10,21 @@ import {
   Area, AreaChart, CartesianGrid, ResponsiveContainer,
   Tooltip, XAxis, YAxis
 } from "recharts";
+import ThreatIntelligence from "./components/ThreatIntelligence";
 import {
-  getEvents, getAlerts, runHunt, updateAlertStatus
+  getEvents,
+  getAlerts,
+  runHunt,
+  updateAlertStatus,
+  updateAlertNotes
 } from "./services/api";
 import "./App.css";
-
 const navItems = [
   { label: "Overview", icon: LayoutDashboard },
   { label: "Security Events", icon: Database },
   { label: "Threat Alerts", icon: ShieldAlert },
   { label: "Threat Hunting", icon: Crosshair },
+  { label: "Threat Intelligence", icon: Network },
 ];
 
 function asArray(data) {
@@ -65,6 +70,7 @@ function App() {
   const [search, setSearch] = useState("");
   const [selectedAlertId, setSelectedAlertId] = useState(null);
   const [analystNotes, setAnalystNotes] = useState("");
+  const [savingNotes, setSavingNotes] = useState(false);
 
   async function loadDashboard() {
     setError("");
@@ -123,6 +129,40 @@ function App() {
         err.message ||
         "Unable to update alert status."
       );
+    }
+  }
+
+  async function handleSaveNotes() {
+    if (!selectedAlertId || savingNotes) return;
+
+    setSavingNotes(true);
+    setError("");
+    setNotice("");
+
+    try {
+      const updatedAlert = await updateAlertNotes(
+        selectedAlertId,
+        analystNotes
+      );
+
+      setAlerts((previousAlerts) =>
+        previousAlerts.map((alert) =>
+          alert.alert_id === updatedAlert.alert_id
+            ? updatedAlert
+            : alert
+        )
+      );
+
+      setAnalystNotes(updatedAlert.analyst_notes || "");
+      setNotice("Analyst notes saved successfully.");
+    } catch (err) {
+      setError(
+        typeof err.response?.data?.detail === "string"
+          ? err.response.data.detail
+          : err.message || "Unable to save analyst notes."
+      );
+    } finally {
+      setSavingNotes(false);
     }
   }
 
@@ -222,8 +262,9 @@ function App() {
                 key={alert.alert_id || index}
                 className="clickable-row"
                 onClick={() => {
+                  if (savingNotes) return;
                   setSelectedAlertId(alert.alert_id);
-                  setAnalystNotes("");
+                  setAnalystNotes(alert.analyst_notes || "");
                 }}
               >
                 <td>
@@ -574,17 +615,53 @@ function App() {
                       </div>
 
                       <div className="investigation-section">
-                        <h3>Analyst notes</h3>
+                        <h3>Analyst Notes</h3>
                         <textarea
                           className="analyst-notes"
-                          rows="4"
+                          rows="5"
                           value={analystNotes}
+                          maxLength={10000}
+                          disabled={savingNotes}
                           onChange={(e) => setAnalystNotes(e.target.value)}
                           placeholder="Record observations, investigation steps and findings..."
                         />
-                        <p className="muted small">
-                          Notes are temporary and will reset when this investigation is closed or the page is refreshed.
-                        </p>
+
+                        <div className="notes-meta">
+                          <span className="muted small">
+                            {analystNotes.length}/10000 characters
+                          </span>
+
+                          <span className="muted small">
+                            {selectedAlert.notes_updated_at
+                              ? `Last saved: ${formatDate(selectedAlert.notes_updated_at)}`
+                              : "No saved notes"}
+                          </span>
+                        </div>
+
+                        <div className="notes-actions">
+                          <span className="muted small">
+                            {analystNotes !== (selectedAlert.analyst_notes || "")
+                              ? "Unsaved changes"
+                              : "No unsaved changes"}
+                          </span>
+
+                          <button
+                            className="primary-button"
+                            onClick={handleSaveNotes}
+                            disabled={
+                              savingNotes ||
+                              analystNotes === (selectedAlert.analyst_notes || "")
+                            }
+                          >
+                            {savingNotes ? (
+                              <LoaderCircle className="spin" size={16} />
+                            ) : (
+                              <CheckCircle size={16} />
+                            )}
+
+                            {savingNotes ? "Saving..." : "Save Notes"}
+                          </button>
+                        </div>
                       </div>
 
                       {selectedAlert.evidence?.some(
@@ -599,8 +676,11 @@ function App() {
                   )}
                 </section>
               )}
-
+              
               {activePage === "Threat Hunting" && renderHunting()}
+              {activePage === "Threat Intelligence" && (
+  <ThreatIntelligence />
+)}
             </>
           )}
 
