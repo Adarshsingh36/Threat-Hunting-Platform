@@ -1,9 +1,11 @@
 
-from fastapi import APIRouter, Query, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
+from sqlalchemy.orm import Session
 
 from app.intelligence.engine import threat_intelligence_engine
 from app.core.config import settings
-
+from app.db.session import get_db
+from app.services.ioc_service import save_intelligence_result
 
 router = APIRouter(
     prefix="/intelligence",
@@ -12,8 +14,10 @@ router = APIRouter(
 
 
 @router.get("/ip/{ip}")
-async def lookup_ip(ip: str):
-
+async def lookup_ip(
+    ip: str,
+    db: Session = Depends(get_db),
+):
     result = await threat_intelligence_engine.lookup_ip(ip)
 
     if result["status"] == "invalid":
@@ -22,12 +26,16 @@ async def lookup_ip(ip: str):
             detail="Invalid IP address",
         )
 
+    record = save_intelligence_result(db, result)
+
+    result["persisted"] = record is not None
+    result["ioc_id"] = record.id if record else None
+
     return result
 
 
 @router.get("/status")
 def intelligence_status():
-
     return {
         "enabled": settings.THREAT_INTEL_ENABLED,
         "providers": {
