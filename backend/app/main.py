@@ -9,14 +9,17 @@ from app.db.session import engine
 from app.api.routes.events import router as events_router
 from app.api.routes.alerts import router as alerts_router
 from app.api.routes.hunting import router as hunting_router
-
+from app.api.routes.iocs import router as ioc_router
 app = FastAPI(
     title=settings.APP_NAME,
     description="Proactive Cyber Threat Hunting Platform",
     version=settings.APP_VERSION,
 )
 
-
+app.include_router(
+    ioc_router,
+    prefix=settings.API_V1_PREFIX,
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
