@@ -614,6 +614,14 @@ function App() {
                         </select>
                       </div>
 
+                      <section className="alert-intelligence-section">
+                        <ThreatIntelligence
+                          key={selectedAlert.alert_id}
+                          initialIp={selectedAlert.source_ip || ""}
+                          embedded={true}
+                        />
+                      </section>
+
                       <div className="investigation-section">
                         <h3>Analyst Notes</h3>
                         <textarea
