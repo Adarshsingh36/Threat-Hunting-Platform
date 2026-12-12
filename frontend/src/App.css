@@ -581,3 +581,20 @@ td strong { color: #e2eaf4; font-weight: 500; }
     grid-template-columns: 1fr;
   }
 }
+
+.alert-intelligence-section {
+  margin-top: 24px;
+  margin-bottom: 24px;
+  padding: 24px;
+  background: #0b1525;
+  border: 1px solid #26364a;
+  border-radius: 12px;
+}
+
+.alert-intelligence-section .intel-heading h2 {
+  font-size: 20px;
+}
+
+.alert-intelligence-section .intel-summary strong {
+  font-size: 16px;
+}
