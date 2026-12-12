@@ -10,8 +10,11 @@ import {
 
 import { lookupIPIntelligence } from "../services/api";
 
-export default function ThreatIntelligence() {
-  const [ip, setIp] = useState("");
+export default function ThreatIntelligence({
+  initialIp = "",
+  embedded = false,
+}) {
+  const [ip, setIp] = useState(initialIp);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -53,7 +56,9 @@ export default function ThreatIntelligence() {
   return (
     <div className="intel-page">
       <div className="intel-heading">
-        <h2>Threat Intelligence</h2>
+        <h2>
+          {embedded ? "Source IP Intelligence" : "IP Reputation Lookup"}
+        </h2>
         <p>
           Investigate IP reputation using external
           threat intelligence providers.
