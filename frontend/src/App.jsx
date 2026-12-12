@@ -244,6 +244,7 @@ function App() {
                     value={alert.status || "new"}
                     onChange={(e) => handleStatusChange(alert.alert_id, e.target.value)}
                     aria-label="Update alert status"
+                    onClick={(e) => e.stopPropagation()}
                   >
                     <option value="new">New</option>
                     <option value="acknowledged">Acknowledged</option>
@@ -333,159 +334,6 @@ function App() {
             </button>
           </div>
           {renderAlertsTable()}
-
-          {selectedAlert && (
-            <section className="investigation-panel">
-              <div className="investigation-header">
-                <div>
-                  <div className="eyebrow">ALERT INVESTIGATION</div>
-                  <h2>{selectedAlert.rule_name}</h2>
-                  <p>{selectedAlert.rule_id} · {selectedAlert.alert_id}</p>
-                </div>
-                <button
-                  className="icon-button"
-                  onClick={() => setSelectedAlertId(null)}
-                  title="Close investigation"
-                >
-                  <XCircle size={18} />
-                </button>
-              </div>
-
-              <div className="investigation-grid">
-                <div className="investigation-card">
-                  <span>Severity</span>
-                  <strong>
-                    <span className={`severity ${severityClass(selectedAlert.severity)}`}>
-                      {selectedAlert.severity}
-                    </span>
-                  </strong>
-                </div>
-                <div className="investigation-card">
-                  <span>Status</span>
-                  <strong>{selectedAlert.status}</strong>
-                </div>
-                <div className="investigation-card">
-                  <span>Source IP</span>
-                  <strong className="mono">{selectedAlert.source_ip || "—"}</strong>
-                </div>
-                <div className="investigation-card">
-                  <span>Affected host</span>
-                  <strong>{selectedAlert.host_name || "—"}</strong>
-                </div>
-                <div className="investigation-card">
-                  <span>Attempts</span>
-                  <strong>{selectedAlert.attempt_count ?? 0}</strong>
-                </div>
-                <div className="investigation-card">
-                  <span>Evidence events</span>
-                  <strong>{selectedAlert.evidence?.length ?? 0}</strong>
-                </div>
-              </div>
-
-              <div className="investigation-section">
-                <h3>Detection description</h3>
-                <p>{selectedAlert.description || "No description available."}</p>
-                <div className="time-details">
-                  <span>First seen: {formatDate(selectedAlert.first_seen)}</span>
-                  <span>Last seen: {formatDate(selectedAlert.last_seen)}</span>
-                </div>
-              </div>
-
-              <div className="investigation-section">
-                <h3>MITRE ATT&CK mapping</h3>
-                <div className="mitre-card">
-                  <strong>{selectedAlert.mitre_technique || "Not mapped"}</strong>
-                  <span>
-                    {{
-                      T1110: "Brute Force",
-                      T1059: "Command and Scripting Interpreter",
-                      T1046: "Network Service Discovery",
-                    }[selectedAlert.mitre_technique] || "Technique details not configured"}
-                  </span>
-                  {selectedAlert.mitre_technique && (
-                    <a
-                      href={`https://attack.mitre.org/techniques/${selectedAlert.mitre_technique}/`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      View MITRE ATT&CK reference
-                    </a>
-                  )}
-                </div>
-              </div>
-
-              <div className="investigation-section">
-                <h3>Evidence ({selectedAlert.evidence?.length ?? 0} events)</h3>
-
-                {selectedAlert.evidence?.length > 0 ? (
-                  selectedAlert.evidence.map((item, index) => (
-                    <details className="evidence-item" key={item.event_id || index}>
-                      <summary>
-                        <span>
-                          <strong>{item.event_type || "Security event"}</strong>
-                          <small>{item.event_id || "Unknown event ID"}</small>
-                        </span>
-                        <span className="mono">{item.process_name || item.source_ip || "View evidence"}</span>
-                      </summary>
-
-                      <div className="evidence-details">
-                        <div><span>Event ID</span><strong>{item.event_id || "—"}</strong></div>
-                        <div><span>Event type</span><strong>{item.event_type || "—"}</strong></div>
-                        <div><span>Timestamp</span><strong>{formatDate(item.event_time)}</strong></div>
-                        <div><span>Host</span><strong>{item.host_name || "—"}</strong></div>
-                        <div><span>Source IP</span><strong>{item.source_ip || "—"}</strong></div>
-                        <div><span>Destination IP</span><strong>{item.destination_ip || "—"}</strong></div>
-                        <div><span>Username</span><strong>{item.username || "—"}</strong></div>
-                        <div><span>Process</span><strong>{item.process_name || "—"}</strong></div>
-
-                        <h4>Raw event data</h4>
-                        <pre>{JSON.stringify(item.raw_event || {}, null, 2)}</pre>
-                      </div>
-                    </details>
-                  ))
-                ) : (
-                  <p className="muted">No evidence events are attached to this alert.</p>
-                )}
-              </div>
-
-              <div className="investigation-section">
-                <h3>Investigation status</h3>
-                <select
-                  className="status-select"
-                  value={selectedAlert.status || "new"}
-                  onChange={(e) => handleStatusChange(selectedAlert.alert_id, e.target.value)}
-                >
-                  <option value="new">New</option>
-                  <option value="acknowledged">Acknowledged</option>
-                  <option value="investigating">Investigating</option>
-                  <option value="closed">Closed</option>
-                </select>
-              </div>
-
-              <div className="investigation-section">
-                <h3>Analyst notes</h3>
-                <textarea
-                  className="analyst-notes"
-                  rows="4"
-                  value={analystNotes}
-                  onChange={(e) => setAnalystNotes(e.target.value)}
-                  placeholder="Record observations, investigation steps and findings..."
-                />
-                <p className="muted small">
-                  Notes are temporary and will reset when this investigation is closed or the page is refreshed.
-                </p>
-              </div>
-
-              {selectedAlert.evidence?.some(
-                (item) => item.raw_event?.test === true
-              ) && (
-                  <div className="notice error">
-                    <AlertTriangle size={17} />
-                    Simulated test evidence — not verified real-world activity.
-                  </div>
-                )}
-            </section>
-          )}
         </section>
       </>
     );
@@ -596,6 +444,159 @@ function App() {
                     <div className="search-box"><Search size={16} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search alerts..." /></div>
                   </div>
                   {renderAlertsTable()}
+
+                  {selectedAlert && (
+                    <section className="investigation-panel">
+                      <div className="investigation-header">
+                        <div>
+                          <div className="eyebrow">ALERT INVESTIGATION</div>
+                          <h2>{selectedAlert.rule_name}</h2>
+                          <p>{selectedAlert.rule_id} · {selectedAlert.alert_id}</p>
+                        </div>
+                        <button
+                          className="icon-button"
+                          onClick={() => setSelectedAlertId(null)}
+                          title="Close investigation"
+                        >
+                          <XCircle size={18} />
+                        </button>
+                      </div>
+
+                      <div className="investigation-grid">
+                        <div className="investigation-card">
+                          <span>Severity</span>
+                          <strong>
+                            <span className={`severity ${severityClass(selectedAlert.severity)}`}>
+                              {selectedAlert.severity}
+                            </span>
+                          </strong>
+                        </div>
+                        <div className="investigation-card">
+                          <span>Status</span>
+                          <strong>{selectedAlert.status}</strong>
+                        </div>
+                        <div className="investigation-card">
+                          <span>Source IP</span>
+                          <strong className="mono">{selectedAlert.source_ip || "—"}</strong>
+                        </div>
+                        <div className="investigation-card">
+                          <span>Affected host</span>
+                          <strong>{selectedAlert.host_name || "—"}</strong>
+                        </div>
+                        <div className="investigation-card">
+                          <span>Attempts</span>
+                          <strong>{selectedAlert.attempt_count ?? 0}</strong>
+                        </div>
+                        <div className="investigation-card">
+                          <span>Evidence events</span>
+                          <strong>{selectedAlert.evidence?.length ?? 0}</strong>
+                        </div>
+                      </div>
+
+                      <div className="investigation-section">
+                        <h3>Detection description</h3>
+                        <p>{selectedAlert.description || "No description available."}</p>
+                        <div className="time-details">
+                          <span>First seen: {formatDate(selectedAlert.first_seen)}</span>
+                          <span>Last seen: {formatDate(selectedAlert.last_seen)}</span>
+                        </div>
+                      </div>
+
+                      <div className="investigation-section">
+                        <h3>MITRE ATT&CK mapping</h3>
+                        <div className="mitre-card">
+                          <strong>{selectedAlert.mitre_technique || "Not mapped"}</strong>
+                          <span>
+                            {{
+                              T1110: "Brute Force",
+                              T1059: "Command and Scripting Interpreter",
+                              T1046: "Network Service Discovery",
+                            }[selectedAlert.mitre_technique] || "Technique details not configured"}
+                          </span>
+                          {selectedAlert.mitre_technique && (
+                            <a
+                              href={`https://attack.mitre.org/techniques/${selectedAlert.mitre_technique}/`}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              View MITRE ATT&CK reference
+                            </a>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="investigation-section">
+                        <h3>Evidence ({selectedAlert.evidence?.length ?? 0} events)</h3>
+
+                        {selectedAlert.evidence?.length > 0 ? (
+                          selectedAlert.evidence.map((item, index) => (
+                            <details className="evidence-item" key={item.event_id || index}>
+                              <summary>
+                                <span>
+                                  <strong>{item.event_type || "Security event"}</strong>
+                                  <small>{item.event_id || "Unknown event ID"}</small>
+                                </span>
+                                <span className="mono">{item.process_name || item.source_ip || "View evidence"}</span>
+                              </summary>
+
+                              <div className="evidence-details">
+                                <div><span>Event ID</span><strong>{item.event_id || "—"}</strong></div>
+                                <div><span>Event type</span><strong>{item.event_type || "—"}</strong></div>
+                                <div><span>Timestamp</span><strong>{formatDate(item.event_time)}</strong></div>
+                                <div><span>Host</span><strong>{item.host_name || "—"}</strong></div>
+                                <div><span>Source IP</span><strong>{item.source_ip || "—"}</strong></div>
+                                <div><span>Destination IP</span><strong>{item.destination_ip || "—"}</strong></div>
+                                <div><span>Username</span><strong>{item.username || "—"}</strong></div>
+                                <div><span>Process</span><strong>{item.process_name || "—"}</strong></div>
+
+                                <h4>Raw event data</h4>
+                                <pre>{JSON.stringify(item.raw_event || {}, null, 2)}</pre>
+                              </div>
+                            </details>
+                          ))
+                        ) : (
+                          <p className="muted">No evidence events are attached to this alert.</p>
+                        )}
+                      </div>
+
+                      <div className="investigation-section">
+                        <h3>Investigation status</h3>
+                        <select
+                          className="status-select"
+                          value={selectedAlert.status || "new"}
+                          onChange={(e) => handleStatusChange(selectedAlert.alert_id, e.target.value)}
+                        >
+                          <option value="new">New</option>
+                          <option value="acknowledged">Acknowledged</option>
+                          <option value="investigating">Investigating</option>
+                          <option value="closed">Closed</option>
+                        </select>
+                      </div>
+
+                      <div className="investigation-section">
+                        <h3>Analyst notes</h3>
+                        <textarea
+                          className="analyst-notes"
+                          rows="4"
+                          value={analystNotes}
+                          onChange={(e) => setAnalystNotes(e.target.value)}
+                          placeholder="Record observations, investigation steps and findings..."
+                        />
+                        <p className="muted small">
+                          Notes are temporary and will reset when this investigation is closed or the page is refreshed.
+                        </p>
+                      </div>
+
+                      {selectedAlert.evidence?.some(
+                        (item) => item.raw_event?.test === true
+                      ) && (
+                          <div className="notice error">
+                            <AlertTriangle size={17} />
+                            Simulated test evidence — not verified real-world activity.
+                          </div>
+                        )}
+                    </section>
+                  )}
                 </section>
               )}
 
