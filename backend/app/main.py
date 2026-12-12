@@ -1,0 +1,77 @@
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.core.config import settings
+from app.db.session import engine
+from app.api.routes.events import router as events_router
+from app.api.routes.alerts import router as alerts_router
+from app.api.routes.hunting import router as hunting_router
+
+app = FastAPI(
+    title=settings.APP_NAME,
+    description="Proactive Cyber Threat Hunting Platform",
+    version=settings.APP_VERSION,
+)
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+# Register API routers
+app.include_router(
+    events_router,
+    prefix=settings.API_V1_PREFIX,
+)
+app.include_router(
+    alerts_router,
+    prefix=settings.API_V1_PREFIX,
+)
+app.include_router(
+    hunting_router,
+    prefix=settings.API_V1_PREFIX,
+)
+@app.get("/", tags=["Root"])
+async def root():
+    return {
+        "message": "Welcome to Threat Hunter",
+        "status": "running",
+    }
+
+
+@app.get("/health", tags=["Health"])
+async def health_check():
+    return {
+        "status": "healthy",
+        "application": settings.APP_NAME,
+        "version": settings.APP_VERSION,
+    }
+
+
+@app.get("/health/database", tags=["Health"])
+async def database_health():
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+
+        return {
+            "status": "connected",
+            "database": "PostgreSQL",
+        }
+
+    except SQLAlchemyError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Database connection failed",
+        ) from exc
