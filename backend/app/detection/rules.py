@@ -77,7 +77,13 @@ class BruteForceRule:
         for (source_ip, host_name), records in grouped_events.items():
             records.sort(key=lambda item: item[0])
 
+            last_alert_end = None
+
             for index, (start_time, _) in enumerate(records):
+
+                if last_alert_end is not None and start_time <= last_alert_end:
+                    continue
+
                 window_end = start_time + self.window
 
                 matching_events = [
@@ -110,7 +116,7 @@ class BruteForceRule:
                     "evidence": matching_events,
                 })
 
-                break
+                last_alert_end = window_end
 
         return alerts
 
@@ -238,7 +244,12 @@ class PortScanRule:
         for (source_ip, host_name), records in grouped_events.items():
             records.sort(key=lambda item: item[0])
 
+            last_alert_end = None
+
             for index, (start_time, _, _) in enumerate(records):
+                if last_alert_end is not None and start_time <= last_alert_end:
+                    continue
+
                 window_end = start_time + self.window
 
                 matching = [
@@ -267,6 +278,6 @@ class PortScanRule:
                     "evidence": evidence,
                 })
 
-                break
+                last_alert_end = window_end
 
         return alerts

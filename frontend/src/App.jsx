@@ -1,9 +1,10 @@
-
+import WazuhIntegration from "./components/WazuhIntegration";
+import IOCRepository from "./components/IOCRepository";
 import { useEffect, useMemo, useState } from "react";
 import {
   Activity, AlertTriangle, Bell, Bug, CheckCircle,
-  ChevronRight, Clock, Crosshair, Database, LayoutDashboard,
-  LoaderCircle, Network, RefreshCw, Search, Shield,
+  ChevronRight, Clock, Crosshair, Database, Fingerprint, LayoutDashboard,
+  FileText, LoaderCircle, Network, RefreshCw, Search, Shield,
   ShieldAlert, Terminal, XCircle
 } from "lucide-react";
 import {
@@ -11,6 +12,7 @@ import {
   Tooltip, XAxis, YAxis
 } from "recharts";
 import ThreatIntelligence from "./components/ThreatIntelligence";
+import AutomatedHunting from "./components/AutomatedHunting";
 import {
   getEvents,
   getAlerts,
@@ -19,12 +21,17 @@ import {
   updateAlertNotes
 } from "./services/api";
 import "./App.css";
+import Reports from "./components/Reports";
+import CustomHunting from "./components/CustomHunting";
 const navItems = [
   { label: "Overview", icon: LayoutDashboard },
   { label: "Security Events", icon: Database },
   { label: "Threat Alerts", icon: ShieldAlert },
   { label: "Threat Hunting", icon: Crosshair },
   { label: "Threat Intelligence", icon: Network },
+  { label: "IOC Repository", icon: Fingerprint },
+  { label: "Wazuh Integration", icon: Activity },
+  { label: "Reports", icon: FileText },
 ];
 
 function asArray(data) {
@@ -684,11 +691,26 @@ function App() {
                   )}
                 </section>
               )}
-              
-              {activePage === "Threat Hunting" && renderHunting()}
+
+              {activePage === "Threat Hunting" && (
+                <>
+                  <AutomatedHunting />
+                  {renderHunting()}
+                  <CustomHunting />
+                </>
+              )}
               {activePage === "Threat Intelligence" && (
-  <ThreatIntelligence />
-)}
+                <ThreatIntelligence />
+              )}
+              {activePage === "IOC Repository" && (
+                <IOCRepository />
+              )}
+              {activePage === "Wazuh Integration" && (
+                <WazuhIntegration
+                  onSyncComplete={loadDashboard}
+                />
+              )}
+              {activePage === "Reports" && <Reports />}
             </>
           )}
 

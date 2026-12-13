@@ -1,18 +1,22 @@
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-
+from sqlalchemy import text
 from app.models import SecurityEvent, Alert
 from app.normalization.event_normalizer import EventNormalizer
 from app.detection.engine import DetectionEngine
 from fastapi.encoders import jsonable_encoder
+from app.models.ioc import IOC
 
 def run_hunt(db: Session) -> dict:
     # 1. Fetch stored security events
     statement = select(SecurityEvent).order_by(
         SecurityEvent.event_time.asc()
     )
-
+    if db.get_bind().dialect.name == "postgresql":
+        db.execute(
+            text("SELECT pg_advisory_xact_lock(87001)")
+        )
     stored_events = db.scalars(statement).all()
 
     if not stored_events:
@@ -41,8 +45,30 @@ def run_hunt(db: Session) -> dict:
         for event in stored_events
     ]
 
-    # 3. Run detection engine
-    engine = DetectionEngine()
+    # 3. Fetch eligible IOC indicators
+    ioc_statement = select(IOC).where(
+        IOC.indicator_type == "ip",
+        (
+            IOC.risk_level.in_(["high", "critical"])
+            | IOC.is_watchlisted.is_(True)
+        ),
+    )
+
+    stored_iocs = db.scalars(ioc_statement).all()
+
+    indicators = [
+        {
+            "id": record.id,
+            "indicator": record.indicator,
+            "indicator_type": record.indicator_type,
+            "risk_level": record.risk_level,
+            "is_watchlisted": record.is_watchlisted,
+        }
+        for record in stored_iocs
+    ]
+
+    # Run all four detection rules
+    engine = DetectionEngine(indicators=indicators)
     detected_alerts = engine.run(normalized_events)
 
     # 4. Save generated alerts
@@ -81,6 +107,7 @@ def run_hunt(db: Session) -> dict:
         )
 
         db.add(alert)
+        db.flush()
         saved_alerts.append(alert)
 
     db.commit()
