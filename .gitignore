@@ -1,10 +1,10 @@
-backend/.env
+
 # Python
 __pycache__/
 *.py[cod]
 *.pyo
 
-# Virtual environment
+# Virtual environments
 .venv/
 venv/
 
@@ -13,9 +13,31 @@ venv/
 .env.*
 !.env.example
 
-# Node
+# Node.js
 node_modules/
 dist/
 
-# Testing
+# Testing and coverage
 .pytest_cache/
+.coverage
+htmlcov/
+
+# Security credentials and certificates
+*.pem
+*.key
+*.pfx
+*.p12
+certs/
+
+# Runtime artifacts
+*.log
+*.sqlite
+*.sqlite3
+*.db
+logs/
+reports/
+exports/
+
+# Operating system files
+.DS_Store
+Thumbs.db
